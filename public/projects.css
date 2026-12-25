@@ -1,0 +1,38 @@
+.pc-center { display: grid; gap: 14px; min-width: 0; }
+.pc-center h2, .pc-center h3 { margin: 0; font-family: var(--heading-font); }
+.pc-center h2 { font-size: 21px; }
+.pc-center h3 { font-size: 16px; }
+.pc-center section {
+  margin-bottom: 18px; padding: 18px 20px 8px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.pc-center [role=status] { color: var(--amber); }
+.pc-center [role=status]:empty { display: none; }
+.pc-heading, .pc-row, .pc-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pc-heading, .pc-row { justify-content: space-between; }
+.pc-heading { margin-bottom: 6px; }
+.pc-row, .pc-center details { padding: 14px 0; border-top: 1px solid var(--border); }
+.pc-center summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.pc-center details[open] summary { margin-bottom: 10px; }
+.pc-info { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.pc-info strong { font-size: 15px; }
+.pc-info code { display: block; color: var(--muted); margin: 3px 0; }
+.pc-center code { overflow-wrap: anywhere; }
+.pc-state { color: var(--accent); margin-left: 6px; font-size: 12px; }
+.pc-metrics { font-size: 12px; font-variant-numeric: tabular-nums; }
+.pc-blocked { color: var(--amber); font-weight: 600; }
+.pc-center input, .pc-center select, #projectSelector {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  font: inherit; border-radius: var(--radius-sm); padding: 6px 9px; min-width: 0;
+}
+.pc-center input { flex: 1 1 220px; padding: 9px 12px; }
+#projectSelector { max-width: min(180px, 26vw); text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .pc-center section { padding: 14px 12px 4px; }
+  .pc-controls { gap: 6px; }
+  .pc-controls button { padding: 6px 9px; }
+}
+.pc-history { flex-basis: 100%; white-space: pre-line; font-size: 12px; color: var(--muted); }
+.pc-center .pc-switch { max-width: 100%; margin-right: auto; }
+.pc-center, .pc-results, .pc-center section { min-width: 0; }
+.pc-center { grid-template-columns: minmax(0, 1fr); }

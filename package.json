@@ -1,0 +1,27 @@
+{
+  "name": "fusion-hub",
+  "version": "0.1.0",
+  "description": "Multi-LLM collaboration hub: shared live status, tasks, memory, inter-agent handoffs, MCP server, and real-time web dashboard.",
+  "type": "module",
+  "bin": {
+    "fusion": "./src/cli.ts"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "node src/cli.ts serve",
+    "start": "node src/cli.ts serve",
+    "mcp": "node src/cli.ts mcp",
+    "status": "node src/cli.ts status",
+    "config": "node src/cli.ts config",
+    "hud": "node src/cli.ts hud",
+    "test": "node --test src/test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

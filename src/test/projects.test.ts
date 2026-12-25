@@ -1,0 +1,73 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Projects, type Project } from "../projects.ts";
+
+test("discovery is read-only and honors deferred and ignored directories across restarts", async t => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "fusion-reg-")));
+  const root = join(dir, "work");
+  const db = join(dir, "hub.db");
+  mkdirSync(root);
+  for (const entry of ["one", "group", "empty", "docs", ".hidden", "node_modules"]) mkdirSync(join(root, entry));
+  mkdirSync(join(root, "group", "two", ".git"), { recursive: true });
+  writeFileSync(join(root, "one", "package.json"), "{}");
+  writeFileSync(join(root, "docs", "notes.pdf"), "");
+  symlinkSync(dir, join(root, "link"));
+  writeFileSync(join(root, "file"), "");
+  let registry = new Projects(db, root);
+  t.after(() => { registry.close(); rmSync(dir, { recursive: true }); });
+  const discover = async () => registry.handle("GET", "/api/projects/discover", {}) as Promise<Record<string, { name: string }[]>>;
+  assert.deepEqual((await discover()).candidates.map(c => c.name), ["two", "one"]);
+  assert.deepEqual(registry.list(), []);
+  for (const [name, action] of [["one", "ignore"], ["group/two", "defer"]]) {
+    await registry.handle("POST", "/api/projects/discover", { path: join(root, name), action });
+  }
+  registry.close();
+  registry = new Projects(db, root);
+  const scan = await discover();
+  assert.equal(scan.candidates.length, 0);
+  assert.equal(scan.ignored[0].name, "one");
+  assert.equal(scan.deferred[0].name, "two");
+  await registry.handle("POST", "/api/projects/discover", { path: join(root, "one"), action: "restore" });
+  assert.equal((await discover()).candidates.length, 1);
+  assert.deepEqual(readdirSync(join(root, "one")), ["package.json"]);
+});
+
+test("registration requires consent, isolates storage, and preserves independent controls", async t => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "fusion-project-")));
+  const db = join(dir, "hub.db");
+  const root = join(dir, "work");
+  const one = join(root, "one");
+  const two = join(dir, "manual");
+  mkdirSync(one, { recursive: true });
+  mkdirSync(two);
+  let registry = new Projects(db, root);
+  t.after(() => { registry.close(); rmSync(dir, { recursive: true }); });
+  const add = (path: string, confirm = true) => registry.handle("POST", "/api/projects", { path, confirm }) as Promise<Project>;
+  await assert.rejects(add(one, false));
+  for (const path of ["/", "relative", join(dir, "missing")]) await assert.rejects(add(path));
+  const a = await add(one);
+  const b = await add(two);
+  await assert.rejects(add(one));
+  assert.equal(a.level, 1);
+  assert.notEqual(registry.dbPathFor(a.id), registry.dbPathFor(b.id));
+  assert.throws(() => registry.dbPathFor("../unknown"));
+  assert.deepEqual(readdirSync(one), []);
+  const patch = (body: Record<string, unknown>) => registry.handle("PATCH", "/api/projects/" + a.id, body);
+  for (const level of [0, 5, 2.5, "2"]) await assert.rejects(patch({ level }));
+  await assert.rejects(patch({ paused: "false" }));
+  await patch({ level: 3, priority: "P0", paused: true });
+  registry.close();
+  registry = new Projects(db, root);
+  assert.deepEqual(registry.get(a.id), { ...a, level: 3, priority: "P0", paused: true });
+  assert.deepEqual(registry.get(b.id), b);
+  const history = await registry.handle("GET", "/api/projects/" + a.id + "/history", {}) as { changes: { previous: number, level: number }[] };
+  assert.equal(history.changes[0].previous, 1);
+  assert.equal(history.changes[0].level, 3);
+  await patch({ archived: true });
+  assert.equal(registry.get(a.id)?.paused, true);
+  await patch({ archived: false });
+  assert.equal(registry.get(a.id)?.paused, true);
+});

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fusion — 交互式项目思维导图</title>
+  <link rel="stylesheet" href="/mindmap.css" />
+  <link rel="stylesheet" href="/hud.css" />
+  <link rel="stylesheet" href="/dot.css" />
+</head>
+<body>
+  <div class="mm-app">
+    <!-- Floating Top-Left Glass Toolbar -->
+    <header class="mm-topbar">
+      <a class="mm-btn" href="/" title="返回 Fusion 主看板">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span>返回看板</span>
+      </a>
+      <div class="mm-divider"></div>
+      <div class="mm-doc-title" id="mmDocTitle" title="双击画布根节点可改名">项目思维导图</div>
+      <span class="mm-save-state" id="mmSaveState">已保存 ✓</span>
+      <div class="mm-divider"></div>
+      <button type="button" class="mm-btn mm-icon-btn" id="undoBtn" onclick="undo()" title="撤销 (Cmd/Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+      </button>
+      <button type="button" class="mm-btn mm-icon-btn" id="redoBtn" onclick="redo()" title="重做 (Cmd/Ctrl+Shift+Z)" disabled>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+      </button>
+      <div class="mm-divider"></div>
+      <button type="button" class="mm-btn" onclick="importFromTasks()" title="根据 Fusion 任务板重新生成思维导图">从任务板导入</button>
+      <button type="button" class="mm-btn mm-btn-primary" onclick="syncAllToTasks()" title="为设置了模型或状态的规划节点创建任务">批量派发</button>
+      <button type="button" class="mm-btn" onclick="showHistory()">版本历史</button>
+      <button type="button" class="mm-btn" id="mmReload" hidden onclick="reloadMap()">重新载入</button>
+      <button type="button" class="mm-btn" onclick="exportMindMapSvg()" title="下载矢量 SVG 图片">导出 SVG</button>
+    </header>
+
+    <!-- Floating Top-Right Connected Models Status -->
+    <div class="mm-models-wrap" id="mmModelsWrap">
+      <button type="button" class="mm-models-pill" id="mmModelsBtn" onclick="toggleMmModelsPopover()">
+        <span class="mm-models-dots" id="mmModelsDots"></span>
+        <span id="mmModelsText">暂未接入模型</span>
+        <span class="mm-caret">▾</span>
+      </button>
+      <div class="mm-models-popover" id="mmModelsPopover" hidden>
+        <div class="mm-mp-head">
+          <strong>已接入模型</strong>
+          <span class="mm-mp-count" id="mmMpCount">0 个</span>
+        </div>
+        <div class="mm-mp-list" id="mmModelsList"></div>
+        <div class="mm-mp-foot">
+          <a class="mm-btn mm-btn-primary" style="width:100%" href="/" title="前往主看板管理或调用模型">前往主看板管理 / 调用模型 ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Infinite Canvas -->
+    <main class="mm-viewport" id="mmViewport">
+      <div class="mm-stage" id="mmStage">
+        <svg class="mm-svg" id="mmSvg"></svg>
+        <div class="mm-nodes" id="mmNodes"></div>
+      </div>
+    </main>
+
+    <!-- Floating Right-Side Node Inspector -->
+    <aside class="mm-inspector" id="mmInspector" hidden>
+      <div class="mm-ins-head">
+        <h3>节点属性</h3>
+        <button type="button" class="mm-btn mm-icon-btn" onclick="closeInspector()" aria-label="关闭属性面板">✕</button>
+      </div>
+      <form id="mmInspectorForm" class="mm-ins-form">
+        <div class="mm-field">
+          <label>节点内容</label>
+          <input name="label" id="insLabel" placeholder="输入节点名称..." />
+        </div>
+        <div class="mm-field-row">
+          <div class="mm-field">
+            <label>负责模型</label>
+            <select name="assignee" id="insAssignee"></select>
+          </div>
+          <div class="mm-field">
+            <label>任务状态</label>
+            <select name="status" id="insStatus">
+              <option value="">普通节点</option>
+              <option value="todo">todo (待办)</option>
+              <option value="in_progress">in_progress (进行中)</option>
+              <option value="in_review">in_review (待 Review)</option>
+              <option value="done">done (已完成)</option>
+              <option value="blocked">blocked (阻塞)</option>
+            </select>
+          </div>
+        </div>
+        <div class="mm-field">
+          <label>节点配色</label>
+          <div class="mm-swatches" id="insColorSwatches">
+            <button type="button" data-color="auto" class="mm-sw sw-auto active" title="自动按层级配色">自动</button>
+            <button type="button" data-color="blue" class="mm-sw sw-blue" title="淡蓝"></button>
+            <button type="button" data-color="mint" class="mm-sw sw-mint" title="薄荷绿"></button>
+            <button type="button" data-color="lavender" class="mm-sw sw-lavender" title="浅紫蓝"></button>
+            <button type="button" data-color="amber" class="mm-sw sw-amber" title="暖琥珀"></button>
+          </div>
+        </div>
+        <div class="mm-field">
+          <label>涉及文件（逗号分隔）</label>
+          <input name="files" id="insFiles" placeholder="src/auth.ts, src/ui/Login.tsx" />
+        </div>
+        <div class="mm-field">
+          <label>给 AI 的详细备注</label>
+          <textarea name="note" id="insNote" placeholder="写明技术要求、验收标准或上下文（大模型通过 fusion_get_mindmap 可直接读取）..."></textarea>
+        </div>
+        <div class="mm-field">
+          <label for="insLock">分支锁定（含全部子节点）</label>
+          <select id="insLock"><option value="">未锁定</option><option value="structure">锁定结构 · 可编辑属性</option><option value="full">完全锁定 · 禁止编辑和任务变更</option></select>
+          <small id="insInherited"></small>
+        </div>
+        <div class="mm-ins-actions">
+          <button type="button" class="mm-btn" onclick="addChildToSelected()">＋ 子节点</button>
+          <button type="button" class="mm-btn" onclick="addSiblingToSelected()">＋ 同级</button>
+          <button type="button" class="mm-btn mm-btn-primary" id="insDispatch" onclick="pushSelectedNodeToTask()">派发任务</button>
+        </div>
+        <div class="mm-ins-foot">
+          <span class="mm-task-link" id="insTaskLink"></span>
+          <button type="button" class="mm-btn mm-btn-danger" id="insDeleteBtn" onclick="deleteSelectedNode()">删除节点</button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Floating Bottom-Left Shortcuts Hint -->
+    <div class="mm-hints">
+      <span><b>Tab</b> 添加子节点</span>
+      <span><b>Enter</b> 添加同级</span>
+      <span><b>双击</b> 编辑文字</span>
+      <span><b>Delete</b> 删除</span>
+      <span><b>拖拽空白</b> 平移</span>
+      <span><b>滚轮</b> 缩放</span>
+    </div>
+
+    <!-- Floating Bottom-Right Zoom & Collapse Dock -->
+    <div class="mm-zoom-dock">
+      <button type="button" class="mm-btn" onclick="expandAll()">全部展开</button>
+      <button type="button" class="mm-btn" onclick="collapseAll()">全部折叠</button>
+      <button type="button" class="mm-btn" onclick="fitToScreen()">适应画布</button>
+      <div class="mm-divider"></div>
+      <button type="button" class="mm-btn mm-icon-btn" onclick="zoomBy(-0.15)" title="缩小">−</button>
+      <span class="mm-zoom-pct" id="zoomPct">100%</span>
+      <button type="button" class="mm-btn mm-icon-btn" onclick="zoomBy(0.15)" title="放大">+</button>
+    </div>
+
+    <div class="mm-toast" id="mmToast" hidden></div>
+    <div class="mm-measure" id="mmMeasure" aria-hidden="true"></div>
+  </div>
+
+  <dialog id="mmHistory">
+    <div class="mm-ins-head"><h3>版本历史</h3><button class="mm-btn" onclick="this.closest('dialog').close()">关闭</button></div>
+    <div class="mm-field"><label for="mmRevision">选择要与当前导图比较的版本</label><select id="mmRevision"></select></div>
+    <div id="mmChanges"></div>
+    <p>恢复会生成新版本。已关联节点保留任务板当前内容和状态，已删除的任务不会重新创建。</p>
+    <button class="mm-btn mm-btn-primary" id="mmRestore">恢复此版本</button>
+  </dialog>
+  <aside id="hudShell" class="hud-shell" aria-label="Fusion Agent HUD"></aside>
+  <script type="module" src="/mindmap.js"></script>
+  <script type="module" src="/js/hud.js"></script>
+  <script src="/dot.js" defer></script>
+</body>
+</html>

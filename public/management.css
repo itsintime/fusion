@@ -1,0 +1,24 @@
+.mg-root { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.mg-root p, .mg-root small { color: var(--muted); font-size: 12px; }
+.mg-root [role=status]:not(:empty) { color: var(--accent); padding: 10px 0; }
+.mg-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: grid; gap: 10px; margin: 12px 0; padding: 18px; }
+.mg-box strong { font-size: 15px; }
+.mg-box b { font-weight: 500; color: var(--accent); }
+.mg-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mg-line > :is(strong,input) { flex: 1 1 240px; min-width: 0; }
+.mg-line label { display: grid; gap: 4px; font-size: 12px; }
+.mg-line label.mg-check { display: flex; align-items: center; gap: 5px; }
+.mg-line label input[type=number] { width: 112px; }
+.mg-line input:not([type=checkbox]), .mg-line select { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px; max-width: 100%; }
+.mg-line input[type=checkbox] { accent-color: var(--accent); }
+.mg-event { display: grid; grid-template-columns: 160px 120px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.mg-event:last-child { border-bottom: none; }
+.mg-nav small { margin-left: auto; }
+.mg-ring { position: relative; width: 38px; height: 38px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.mg-ring span { position: absolute; font-size: 9.5px; font-weight: 700; color: var(--text); }
+.mg-usage-summary { background: var(--surface-2); }
+@media(max-width: 700px) {
+  .mg-event { grid-template-columns: 1fr; gap: 3px; }
+  .mg-nav small { width: 100%; }
+  .mg-box { padding: 12px; }
+}

@@ -1,0 +1,136 @@
+/* ============================================================
+   Theme 1 · AURORA — 极光玻璃
+   Dark, glassmorphism, drifting aurora gradients, neon glow.
+   ============================================================ */
+:root {
+  --bg: #06070d;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #eef0ff;
+  --muted: #8d93b8;
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+  --accent-text: #fff;
+  --green: #4ade80;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --purple: #c084fc;
+  --blue: #38bdf8;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 20px 40px -24px rgba(0,0,0,0.8);
+  --avatar-l: 64%;
+  --avatar-s: 85%;
+}
+
+/* Drifting aurora blobs */
+.bg-fx { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg-fx span { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; animation: drift 22s ease-in-out infinite alternate; }
+.bg-fx span:nth-child(1) { width: 620px; height: 620px; left: -160px; top: -200px; background: #6d28d9; }
+.bg-fx span:nth-child(2) { width: 520px; height: 520px; right: -140px; top: 80px; background: #0891b2; animation-delay: -7s; opacity: 0.38; }
+.bg-fx span:nth-child(3) { width: 560px; height: 560px; left: 35%; bottom: -320px; background: #db2777; animation-delay: -13s; opacity: 0.28; }
+.bg-fx::after {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(60px, 40px) scale(1.08); }
+  100% { transform: translate(-40px, 70px) scale(0.95); }
+}
+
+/* Glass surfaces */
+.topbar {
+  background: rgba(6, 7, 13, 0.55);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.stat-card, .card, .kanban-col, .feed-item, .form-card, .conflict-banner, dialog, .theme-switch, .search-box input {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+dialog { background: rgba(18, 18, 32, 0.85); }
+
+.brand-logo {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 24px rgba(139, 92, 246, 0.55);
+}
+.brand-title {
+  background: linear-gradient(90deg, #fff, #c4b5fd 60%, #67e8f9);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Tabs as floating segmented pill */
+nav.tabs {
+  border-bottom: none;
+  justify-content: center;
+  padding-top: 18px;
+}
+nav.tabs .tab {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 8px 16px;
+}
+nav.tabs .tab.active {
+  background: linear-gradient(135deg, rgba(139,92,246,0.25), rgba(34,211,238,0.18));
+  border-color: rgba(167, 139, 250, 0.4);
+  box-shadow: 0 0 22px -4px rgba(139, 92, 246, 0.6);
+}
+.tab.active .tab-count { background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+
+button.primary {
+  background: linear-gradient(135deg, var(--accent), #6366f1 50%, var(--accent-2));
+  box-shadow: 0 8px 24px -8px rgba(139, 92, 246, 0.8);
+}
+.theme-switch button.active { background: rgba(255,255,255,0.1); }
+
+.page-head h1 {
+  font-size: 30px;
+  background: linear-gradient(90deg, #fff 30%, #a5b4fc);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Stat cards with colored glow corners */
+.stat-card::before {
+  content: ""; position: absolute; width: 140px; height: 140px; right: -50px; top: -60px;
+  border-radius: 50%; filter: blur(30px); opacity: 0.45; background: var(--glow, var(--accent));
+}
+.s-agents { --glow: #22c55e; }
+.s-conflict { --glow: #64748b; }
+.s-conflict.alert { --glow: #f59e0b; }
+.s-tasks { --glow: #8b5cf6; }
+.s-memories { --glow: #06b6d4; }
+.s-messages { --glow: #ec4899; }
+.stat-value { font-size: 34px; }
+.progress i { background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 10px var(--accent); }
+
+/* Agent cards: hue glow border */
+.agent-card {
+  position: relative;
+  background: linear-gradient(160deg, hsla(var(--hue), 80%, 60%, 0.09), rgba(255,255,255,0.03) 45%);
+}
+.agent-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+  background: linear-gradient(140deg, hsla(var(--hue), 90%, 65%, 0.6), transparent 40%, transparent 70%, hsla(var(--hue), 90%, 65%, 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events: none;
+}
+.agent-card:hover { box-shadow: 0 20px 50px -20px hsla(var(--hue), 90%, 55%, 0.55); }
+.avatar.lg { border-radius: 14px; box-shadow: 0 0 20px -2px hsla(var(--hue), 90%, 60%, 0.6); }
+.summary-box { background: rgba(0,0,0,0.25); border-left-color: hsl(var(--hue) 90% 65%); }
+.model-tag { color: hsl(var(--hue) 95% 72%); }
+.badge.status-working { box-shadow: 0 0 14px -2px var(--green); }
+
+.chip { background: rgba(255,255,255,0.05); }
+.kanban-col { border-top: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.col-dot { box-shadow: 0 0 8px var(--c); }
+.task-card { background: rgba(255,255,255,0.04); }
+.task-card:hover { transform: translateY(-1px); }
+
+.conflict-banner { background: linear-gradient(90deg, rgba(251,191,36,0.14), rgba(251,191,36,0.03)); }
+.activity-dot { box-shadow: 0 0 10px var(--c); }
+.field input, .field textarea, .field select { background: rgba(0,0,0,0.25); }

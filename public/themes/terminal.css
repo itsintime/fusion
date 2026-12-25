@@ -1,0 +1,143 @@
+/* ============================================================
+   Theme 3 · TERMINAL — 终端指挥舱
+   Retro CRT mission-control: phosphor green, mono, scanlines.
+   ============================================================ */
+:root {
+  --bg: #030805;
+  --surface: #06110a;
+  --surface-2: #0a1a10;
+  --border: #13401f;
+  --text: #b6f5c6;
+  --muted: #4f8a5f;
+  --accent: #39ff88;
+  --accent-text: #021006;
+  --green: #39ff88;
+  --amber: #ffb000;
+  --red: #ff4d5e;
+  --purple: #d18cff;
+  --blue: #4fd8ff;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --font: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, "PingFang SC", monospace;
+  --heading-font: var(--font);
+  --mono: var(--font);
+  --shadow: none;
+  --avatar-l: 52%;
+  --avatar-s: 90%;
+}
+body {
+  font-size: 13px;
+  background: radial-gradient(ellipse at 50% 0%, #0a2414 0%, var(--bg) 60%);
+  text-shadow: 0 0 6px rgba(57, 255, 136, 0.25);
+}
+/* CRT scanlines + vignette */
+.bg-fx { display: block; position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.bg-fx::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.22) 3px);
+}
+.bg-fx::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.55) 100%);
+}
+.bg-fx span { display: none; }
+
+::selection { background: var(--accent); color: var(--accent-text); }
+
+.topbar { background: rgba(3, 8, 5, 0.92); border-bottom: 1px solid var(--accent); box-shadow: 0 0 18px rgba(57,255,136,0.15); }
+.brand-logo { background: transparent; border: 1px solid var(--accent); color: var(--accent); box-shadow: 0 0 12px rgba(57,255,136,0.5) inset; border-radius: 0; }
+.brand-title { text-transform: uppercase; letter-spacing: 0.25em; color: var(--accent); }
+.brand-title::after { content: "_"; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.brand-sub { text-transform: uppercase; letter-spacing: 0.12em; font-size: 10px; }
+
+nav.tabs { border-bottom: 1px dashed var(--border); gap: 0; }
+.tab { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; padding: 12px 10px; border-bottom: none; }
+.tab .tab-label::before { content: "[ "; color: var(--muted); }
+.tab .tab-label::after { content: " ]"; color: var(--muted); }
+.tab.active { color: var(--accent-text); background: var(--accent); text-shadow: none; }
+.tab.active .tab-label::before, .tab.active .tab-label::after { color: var(--accent-text); }
+.tab.active:hover { background: var(--accent); color: var(--accent-text); }
+.tab-icon { display: none; }
+.tab-count { background: transparent; border: 1px solid var(--border); border-radius: 0; }
+.tab.active .tab-count { background: var(--accent-text); color: var(--accent); }
+
+.page-head h1 { text-transform: uppercase; letter-spacing: 0.12em; font-size: 22px; color: var(--accent); }
+.page-head h1::before { content: "> "; color: var(--muted); }
+.page-desc::before { content: "// "; }
+
+button { text-transform: uppercase; letter-spacing: 0.06em; font-size: 11.5px; background: transparent; color: var(--text); border-color: var(--border); }
+button:hover, button.ghost:hover { border-color: var(--accent); color: var(--accent); background: rgba(57,255,136,0.06); }
+button.primary { background: var(--accent); color: var(--accent-text); text-shadow: none; box-shadow: 0 0 16px rgba(57,255,136,0.45); }
+button.primary:hover { background: #7dffb0; color: var(--accent-text); }
+.theme-switch { border-radius: 0; background: transparent; }
+.theme-switch button { border-radius: 0; }
+.theme-switch button.active { background: var(--accent); color: var(--accent-text); text-shadow: none; }
+.sw { border-radius: 0; }
+.live-pill { border-radius: 0; }
+
+/* Panels with ASCII-style title bars */
+.stat-card, .card, .kanban-col, .feed-item, .form-card { border-color: var(--border); background: rgba(6, 17, 10, 0.85); }
+.stat-card { padding-top: 26px; }
+.stat-card::before {
+  content: "■ ■ ■"; position: absolute; top: 6px; left: 12px; right: 12px;
+  font-size: 7px; letter-spacing: 2px; color: var(--muted);
+  border-bottom: 1px dashed var(--border); padding-bottom: 4px;
+}
+.stat-label { text-transform: uppercase; letter-spacing: 0.1em; font-size: 10.5px; }
+.stat-value { font-size: 34px; color: var(--accent); text-shadow: 0 0 14px rgba(57,255,136,0.6); }
+.stat-card.alert { border-color: var(--amber); box-shadow: 0 0 18px rgba(255,176,0,0.25) inset; animation: alarm 1.6s steps(2) infinite; }
+.stat-card.alert .stat-value { text-shadow: 0 0 14px rgba(255,176,0,0.7); }
+@keyframes alarm { 50% { border-color: var(--border); } }
+.progress { border-radius: 0; height: 8px; border: 1px solid var(--border); background: transparent; }
+.progress i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px); }
+
+.agent-card { border-left: 3px solid hsl(var(--hue) 90% 55%); }
+.agent-card::before {
+  content: "┌─ AGENT_NODE"; display: block;
+  font-size: 10px; letter-spacing: 0.15em; color: var(--muted);
+  margin: -6px 0 12px;
+}
+.agent-card:hover { transform: none; border-color: var(--accent); box-shadow: 0 0 20px rgba(57,255,136,0.18); }
+.avatar { border-radius: 0 !important; text-shadow: none; background: hsl(var(--hue) 90% 50%); color: #000; }
+.agent-name { text-transform: uppercase; letter-spacing: 0.06em; color: #e4ffe9; }
+.model-tag { color: hsl(var(--hue) 100% 65%); }
+.summary-box { border-radius: 0; background: #020604; border: 1px dashed var(--border); border-left: 3px solid var(--accent); }
+.summary-box::before { content: "$ "; color: var(--accent); }
+.badge { border-radius: 0; text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
+.badge.status-working { background: var(--green); color: var(--accent-text); text-shadow: none; }
+.chip { border-radius: 0; background: transparent; border-style: dashed; color: var(--blue); }
+.chip.conflict { color: var(--amber); border-style: solid; animation: alarm 1.6s steps(2) infinite; }
+
+.conflict-banner { border-radius: 0; background: rgba(255,176,0,0.07); border: 1px solid var(--amber); }
+.conflict-title { text-transform: uppercase; letter-spacing: 0.1em; }
+.conflict-title::before { content: "!! ALERT :: "; }
+
+.kanban-col h3 { text-transform: uppercase; letter-spacing: 0.1em; font-size: 11.5px; color: var(--c); border-bottom: 1px dashed var(--border); padding-bottom: 8px; }
+.col-dot { border-radius: 0; box-shadow: 0 0 8px var(--c); }
+.col-count, .col-empty { border-radius: 0; }
+.task-card { border-radius: 0; background: #020604; border-left: 2px solid var(--p); }
+.task-card:hover { border-color: var(--accent); }
+.task-footer select { border-radius: 0; background: #020604; }
+
+.feed-item { border-radius: 0; }
+.ns-tag { border-radius: 0; border: 1px solid var(--border); background: transparent; }
+.feed-title { color: #e4ffe9; text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px; }
+.message-item { border-left-width: 3px; }
+
+.timeline { background: #020604; }
+.activity-row { border-bottom: 1px dotted var(--border); padding: 7px 18px; }
+.activity-row:hover { background: rgba(57,255,136,0.05); }
+.activity-dot { border-radius: 0; width: 7px; height: 7px; box-shadow: 0 0 8px var(--c); }
+.activity-time::before { content: "["; color: var(--muted); }
+.activity-time::after { content: "]"; color: var(--muted); }
+
+.field label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 10.5px; }
+.field label::before { content: "> "; color: var(--accent); }
+.field input, .field textarea, .field select, .search-box input { border-radius: 0; background: #020604; caret-color: var(--accent); }
+.field input:focus, .field textarea:focus, .field select:focus, .search-box input:focus { box-shadow: 0 0 12px rgba(57,255,136,0.35); }
+.form-card h3 { text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-size: 13px; border-bottom: 1px dashed var(--border); padding-bottom: 10px; }
+.empty { border-radius: 0; }
+.empty-title::before { content: "> "; }
+dialog { border-radius: 0; border-color: var(--accent); box-shadow: 0 0 40px rgba(57,255,136,0.2); }
+pre { border-radius: 0; background: #020604; color: var(--accent); }

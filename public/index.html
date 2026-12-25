@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="hig">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fusion — Multi-LLM Collaboration Hub</title>
+  <link rel="stylesheet" href="/themes/base.css" />
+  <link id="themeCss" rel="stylesheet" href="/themes/hig.css" />
+  <script>
+    (function () {
+      var allowed = ["hig", "glass", "paper", "aurora", "terminal"];
+      var params = new URLSearchParams(location.search);
+      var fromUrl = params.get("theme");
+      if (allowed.indexOf(fromUrl) !== -1 && fromUrl !== "hig") {
+        document.documentElement.setAttribute("data-theme", fromUrl);
+        document.getElementById("themeCss").setAttribute("href", "/themes/" + fromUrl + ".css");
+      }
+      var schemeUrl = params.get("scheme");
+      var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+      function applyScheme() {
+        var scheme = (schemeUrl === "dark" || schemeUrl === "light")
+          ? schemeUrl
+          : (mq && mq.matches ? "dark" : "light");
+        document.documentElement.dataset.scheme = scheme;
+      }
+      applyScheme();
+      if (schemeUrl !== "dark" && schemeUrl !== "light" && mq) {
+        mq.addEventListener("change", applyScheme);
+      }
+      if (params.get("view") === "hud") {
+        document.documentElement.dataset.view = "hud";
+      }
+      if (params.get("desktop") === "1") {
+        document.documentElement.dataset.desktop = "1";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/projects.css" />
+  <link rel="stylesheet" href="/management.css" />
+  <link rel="stylesheet" href="/hud.css" />
+  <link rel="stylesheet" href="/dot.css" />
+</head>
+<body>
+  <div class="bg-fx" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Fusion</div>
+          <div class="brand-sub">Multi-LLM Collaboration Hub</div>
+        </div>
+      </div>
+
+      <div class="toolbar-context">
+        <select id="projectSelector" aria-label="切换项目"></select>
+        <span class="toolbar-sep">/</span>
+        <span id="toolbarCurrent" class="toolbar-current">在线模型</span>
+        <span id="workspaceGitBadge" class="git-pill" hidden></span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="hudToggleBtn" class="models-pill hud-entry-btn" data-action="enter-hud" aria-pressed="false" title="展开 / 固定侧边 Agent HUD 悬浮抽屉">
+          <span>HUD</span>
+        </button>
+        <div class="models-status-wrap" id="attentionWrap">
+          <button type="button" id="attentionBtn" class="models-pill attention-pill" data-action="toggle-attention-popover" title="查看待你处理的冲突、审批与阻塞事项">
+            <span>待处理</span>
+            <span class="at-badge" id="attentionCount" hidden>0</span>
+          </button>
+          <div class="models-popover attention-popover" id="attentionPopover" hidden>
+            <div class="mp-head">
+              <strong>需要你处理</strong>
+              <span class="muted small" id="attentionSummary">已清空</span>
+            </div>
+            <div class="mp-list" id="attentionPopoverList"></div>
+          </div>
+        </div>
+        <div class="models-status-wrap" id="modelsStatusWrap">
+          <button type="button" id="modelsStatusBtn" class="models-pill" data-action="toggle-models-popover">
+            <span class="models-dots" id="modelsDots"></span>
+            <span id="modelsStatusText">暂未接入模型</span>
+            <span class="caret">▾</span>
+          </button>
+          <div class="models-popover" id="modelsPopover" hidden>
+            <div class="mp-head">
+              <strong>已接入模型</strong>
+              <span class="muted small" id="mpCountLabel">0 个</span>
+            </div>
+            <div class="mp-list" id="modelsPopoverList"></div>
+            <div class="mp-foot">
+              <button type="button" class="ghost" style="flex:1" data-action="open-connect-modal" data-tab="api">管理 API 模型</button>
+              <button type="button" class="ghost" data-action="open-connect-modal" data-tab="mcp">MCP 配置</button>
+            </div>
+          </div>
+        </div>
+        <span id="livePill" class="live-pill"><span class="dot pulse"></span><span class="live-text">LIVE</span></span>
+        <button type="button" class="toolbar-cta" data-action="open-connect-modal" data-tab="api">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>接入模型</span>
+        </button>
+        <button type="button" id="notifyToggleBtn" class="ghost icon-only" data-action="toggle-notify" title="开启桌面通知" aria-label="开启桌面通知" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </button>
+        <button type="button" class="ghost icon-only" data-action="refresh-snapshot" title="刷新" aria-label="刷新">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        </div>
+        <div>
+          <div class="sidebar-brand-title">Fusion</div>
+          <div class="sidebar-brand-sub">Collaboration Hub</div>
+        </div>
+      </div>
+      <div class="nav-label">工作台</div>
+      <button class="tab" data-tab="projects"><span class="tab-icon">◫</span><span class="tab-label">项目中心</span></button>
+      <button class="tab" data-tab="management"><span class="tab-icon">◎</span><span class="tab-label">调度与审批</span></button>
+      <button class="tab active" data-tab="agents">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></span>
+        <span class="tab-label">在线模型</span>
+        <span class="tab-count" id="count-agents">0</span>
+      </button>
+      <button class="tab" data-tab="flow">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><path d="M12 14v1"/></svg></span>
+        <span class="tab-label">项目流程</span>
+        <span class="tab-count" id="count-flow">0</span>
+      </button>
+      <a class="tab tab-external" href="/mindmap" target="_blank" rel="noopener" title="在新标签页打开全屏思维导图画布">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 11.2C11.5 10.5 12.5 6.8 15.5 6.2"/><path d="M8.5 12.8C11.5 13.5 12.5 17.2 15.5 17.8"/></svg></span>
+        <span class="tab-label">思维导图画布 ↗</span>
+      </a>
+      <button class="tab" data-tab="tasks">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v10M12 7v6M16 7v8"/></svg></span>
+        <span class="tab-label">任务板</span>
+        <span class="tab-count" id="count-tasks">0</span>
+      </button>
+      <button class="tab" data-tab="memories">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="tab-label">共享记忆</span>
+        <span class="tab-count" id="count-memories">0</span>
+      </button>
+      <button class="tab" data-tab="messages">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg></span>
+        <span class="tab-label">消息与交接</span>
+        <span class="tab-count" id="count-messages">0</span>
+      </button>
+      <button class="tab" data-tab="activities">
+        <span class="tab-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <span class="tab-label">实时动态</span>
+        <span class="tab-count" id="count-activities">0</span>
+      </button>
+      <div class="nav-footer">
+        <div class="nav-footer-title">LOCAL HUB</div>
+        <div class="nav-footer-url" id="hubUrl"></div>
+      </div>
+    </nav>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1 id="pageTitle">在线模型</h1>
+          <p id="pageDesc" class="page-desc">所有接入 Fusion 的大模型正在做什么、改哪些文件</p>
+        </div>
+        <div class="page-head-actions">
+          <div id="pageActions" class="page-actions"></div>
+          <div class="server-time" id="serverTime"></div>
+        </div>
+      </div>
+
+      <div class="stats" id="statsBar"></div>
+      <div id="conflictBanner"></div>
+
+      <section id="tab-projects" class="section"></section>
+      <section id="tab-management" class="section"><p>请在项目中心选择已纳管的项目。</p></section>
+      <section id="tab-agents" class="section active">
+        <div id="agentsGrid" class="agents-grid"></div>
+      </section>
+
+      <section id="tab-flow" class="section">
+        <div class="flow-toolbar">
+          <div class="flow-toolbar-left">
+            <div class="segmented" id="flowModeSwitch" role="group" aria-label="流程图视图切换">
+              <button type="button" class="active" data-flow-mode="swimlane">泳道视图</button>
+              <button type="button" data-flow-mode="dag">依赖连线图</button>
+            </div>
+            <button type="button" id="connectModeBtn" class="ghost" data-action="toggle-connect-mode">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              <span>画依赖线</span>
+            </button>
+            <label class="flow-toggle">
+              <input type="checkbox" id="showHandoffsToggle" checked />
+              <span>显示交接连线</span>
+            </label>
+          </div>
+          <div class="flow-toolbar-right">
+            <a class="btn-link" href="/mindmap" target="_blank" rel="noopener">独立导图画布 ↗</a>
+            <button type="button" class="ghost" data-action="open-stages-modal">管理阶段</button>
+            <button type="button" class="toolbar-cta" data-action="open-task-create">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>新增节点</span>
+            </button>
+          </div>
+        </div>
+        <div id="connectModeHint" class="flow-hint" hidden>连线模式：先点击前置节点，再点击依赖它的下游节点（再次连接同一对节点可取消依赖）</div>
+        <div id="flowViewport" class="flow-viewport">
+          <div id="flowCanvas" class="flow-canvas"></div>
+        </div>
+        <div class="flow-legend">
+          <span><i class="lg-dot st-done"></i>已完成</span>
+          <span><i class="lg-dot st-in_progress"></i>进行中</span>
+          <span><i class="lg-dot st-in_review"></i>待 Review</span>
+          <span><i class="lg-dot st-blocked"></i>阻塞</span>
+          <span><i class="lg-dot st-todo"></i>待办</span>
+          <span class="lg-sep"></span>
+          <span><i class="lg-line solid"></i>实线：任务依赖</span>
+          <span><i class="lg-line dashed"></i>虚线：交接消息</span>
+        </div>
+      </section>
+
+      <section id="tab-tasks" class="section">
+        <div id="kanbanBoard" class="kanban kanban-full"></div>
+      </section>
+
+      <section id="tab-memories" class="section">
+        <div class="two-col">
+          <div>
+            <div class="search-box">
+              <span class="search-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+              <input id="memSearch" placeholder="搜索共享记忆（关键词、namespace、标签）..." />
+            </div>
+            <div id="memoriesList" class="feed"></div>
+          </div>
+          <div class="form-card">
+            <h3>写入共享记忆</h3>
+            <form id="memoryForm">
+              <div class="field-row">
+                <div class="field"><label>命名空间</label><input name="namespace" placeholder="architecture" /></div>
+                <div class="field"><label>键 Key *</label><input name="key" required placeholder="auth-jwt-spec" /></div>
+              </div>
+              <div class="field"><label>标题</label><input name="title" placeholder="JWT 鉴权方案约定" /></div>
+              <div class="field"><label>内容 *</label><textarea name="content" required placeholder="所有模型应遵守的设计决策或接口细节..."></textarea></div>
+              <div class="field"><label>标签（逗号分隔）</label><input name="tags" placeholder="auth, backend" /></div>
+              <button type="submit" class="primary block">保存记忆</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-messages" class="section">
+        <div class="two-col">
+          <div id="messagesList" class="feed"></div>
+          <div class="form-card">
+            <h3>给模型发消息 / 派活</h3>
+            <form id="messageForm">
+              <div class="field-row">
+                <div class="field"><label>发送给</label><select name="to_agent_id" id="msgTargetSelect"></select></div>
+                <div class="field"><label>类型</label>
+                  <select name="kind">
+                    <option value="directive">指令</option>
+                    <option value="handoff">交接</option>
+                    <option value="review_request">Review 请求</option>
+                    <option value="question">提问</option>
+                    <option value="info">同步</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>主题</label><input name="subject" placeholder="例如：请优先处理支付回调" /></div>
+              <div class="field"><label>内容 *</label><textarea name="body" required placeholder="输入要传达给模型的消息..."></textarea></div>
+              <button type="submit" class="primary block">发送消息</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-activities" class="section">
+        <div class="card timeline" id="activitiesList"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="taskEditModal">
+    <div class="modal-head">
+      <h3 id="taskModalTitle">编辑共享任务</h3>
+      <button class="ghost icon-only" type="button" data-action="close-dialog" data-dialog="taskEditModal" aria-label="关闭">✕</button>
+    </div>
+    <form id="taskEditForm">
+      <input type="hidden" name="id" />
+      <div class="field"><label>任务标题 *</label><input name="title" required placeholder="例如：实现登录接口并补齐单测" /></div>
+      <div class="field"><label>详细说明</label><textarea name="description" placeholder="上下文、验收标准、接口约定..."></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>所属阶段</label><select name="stage"></select></div>
+        <div class="field"><label>状态</label>
+          <select name="status">
+            <option value="todo">待办</option>
+            <option value="in_progress">进行中</option>
+            <option value="in_review">待 Review</option>
+            <option value="done">已完成</option>
+            <option value="blocked">阻塞</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>优先级</label>
+          <select name="priority">
+            <option value="low">低</option>
+            <option value="medium">中</option>
+            <option value="high">高</option>
+            <option value="urgent">紧急</option>
+          </select>
+        </div>
+        <div class="field"><label>指派给模型</label><select name="assignee" id="taskAssigneeSelect"></select></div>
+      </div>
+      <div class="field" id="taskAutoDispatchWrap" hidden>
+        <label class="flow-toggle" style="margin:0;">
+          <input type="checkbox" id="taskAutoDispatch" checked />
+          <span>保存后立即派发给该 API 模型执行</span>
+        </label>
+      </div>
+      <div class="field"><label>涉及文件（逗号分隔）</label><input name="files" placeholder="src/auth.ts, src/routes.ts" /></div>
+      <div class="field">
+        <label>前置依赖（勾选后将在流程图连出箭头）</label>
+        <div id="taskDepsPicker" class="deps-picker"></div>
+      </div>
+      <div class="field"><label>产出摘要 / 阻塞说明</label><textarea name="result_summary" placeholder="完成后填写交付摘要，或阻塞原因..."></textarea></div>
+      <div class="modal-foot">
+        <button type="button" id="deleteTaskModalBtn" class="danger-ghost" data-action="delete-editing-task">删除任务</button>
+        <div class="modal-actions">
+          <button type="button" class="ghost" data-action="close-dialog" data-dialog="taskEditModal">取消</button>
+          <button type="submit" id="saveTaskModalBtn" class="primary">保存修改</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="stagesModal">
+    <div class="modal-head">
+      <h3>管理项目流程阶段</h3>
+      <button class="ghost icon-only" type="button" data-action="close-dialog" data-dialog="stagesModal" aria-label="关闭">✕</button>
+    </div>
+    <p class="muted small" style="margin-top:0;">调整从左到右的项目推进阶段，泳道流程图将按此顺序排列各列：</p>
+    <div id="stagesEditorList" class="stages-editor"></div>
+    <div class="stages-add-row">
+      <input id="newStageInput" placeholder="输入新阶段名称（例如：灰度验证）" />
+      <button type="button" class="ghost" data-action="add-stage-draft">＋ 添加阶段</button>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="ghost" data-action="reset-default-stages">恢复默认阶段</button>
+      <div class="modal-actions">
+        <button type="button" class="ghost" data-action="close-dialog" data-dialog="stagesModal">取消</button>
+        <button type="button" class="primary" data-action="save-workflow-stages">保存阶段</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="connectModal">
+    <div class="modal-head">
+      <h3>接入大模型</h3>
+      <button class="ghost icon-only" type="button" data-action="close-dialog" data-dialog="connectModal" aria-label="关闭">✕</button>
+    </div>
+
+    <div class="segmented modal-tabs" id="connectModalTabs">
+      <button type="button" class="active" data-connect-tab="api">API 模型接入 (DeepSeek)</button>
+      <button type="button" data-connect-tab="mcp">MCP 客户端配置</button>
+    </div>
+
+    <div id="connectTab-api" class="connect-pane active">
+      <div class="preset-row">
+        <span class="muted small">快速预设：</span>
+        <button type="button" class="preset-pill" data-action="apply-api-preset" data-preset="deepseek-chat">DeepSeek Chat (V3)</button>
+        <button type="button" class="preset-pill" data-action="apply-api-preset" data-preset="deepseek-reasoner">DeepSeek Reasoner (R1)</button>
+        <button type="button" class="preset-pill" data-action="apply-api-preset" data-preset="custom">自定义 OpenAI 兼容</button>
+      </div>
+      <form id="apiModelForm">
+        <input type="hidden" name="provider" value="deepseek" />
+        <div class="field-row">
+          <div class="field"><label>显示名称 *</label><input name="name" required placeholder="例如：DeepSeek 架构师" /></div>
+          <div class="field"><label>模型名 (model) *</label><input name="model" required value="deepseek-chat" placeholder="deepseek-chat / deepseek-reasoner" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Base URL *</label><input name="base_url" required value="https://api.deepseek.com" placeholder="https://api.deepseek.com" /></div>
+          <div class="field"><label>角色职责</label><input name="role" placeholder="例如：架构评审 / 算法推理" /></div>
+        </div>
+        <div class="field">
+          <label>API Key * <span class="muted small">（直接填写 <code>sk-...</code> 将自动加密存入 macOS 钥匙串，也支持 <code>env:DEEPSEEK_API_KEY</code>）</span></label>
+          <input name="api_key" type="password" autocomplete="off" placeholder="sk-... 或 env:DEEPSEEK_API_KEY" />
+        </div>
+        <div class="field">
+          <label>系统提示词（可选）</label>
+          <textarea name="system_prompt" style="min-height:56px;" placeholder="限定该模型在团队中的回答风格与专注领域..."></textarea>
+        </div>
+        <div class="modal-foot" style="margin-top:8px; padding-top:10px;">
+          <span class="muted small" id="apiSaveNotice"></span>
+          <div class="modal-actions">
+            <button type="button" class="ghost" data-action="close-dialog" data-dialog="connectModal">取消</button>
+            <button type="submit" class="primary">保存并接入</button>
+          </div>
+        </div>
+      </form>
+      <div class="api-saved-block">
+        <div class="api-saved-title">已接入的 API 模型</div>
+        <div id="apiModelsModalList" class="api-models-list"></div>
+      </div>
+    </div>
+
+    <div id="connectTab-mcp" class="connect-pane">
+      <div class="mcp-copy-row">
+        <p class="muted" style="margin:0;">在 Claude Code、Cursor、Codex、Gemini CLI 或 Antigravity 的 MCP 配置中添加以下内容，修改 <code>--name</code> / <code>--model</code> 即可互相识别：</p>
+        <button id="copyMcpBtn" class="ghost" type="button" data-action="copy-mcp-config">复制配置</button>
+      </div>
+      <pre id="mcpConfigSnippet"></pre>
+      <p class="muted small" style="margin-bottom:0;">也支持 HTTP MCP 端点：<code id="httpMcpUrl"></code></p>
+    </div>
+  </dialog>
+
+  <dialog id="apiRunModal">
+    <div class="modal-head">
+      <div>
+        <h3 id="apiRunTitle">调用 API 模型</h3>
+        <div class="muted small" id="apiRunSub"></div>
+      </div>
+      <button class="ghost icon-only" type="button" data-action="close-dialog" data-dialog="apiRunModal" aria-label="关闭">✕</button>
+    </div>
+    <form id="apiRunForm">
+      <input type="hidden" name="model_id" />
+      <div class="field-row">
+        <div class="field">
+          <label>关联任务（可选，回复将自动写入任务产出）</label>
+          <select name="task_id" id="apiRunTaskSelect"></select>
+        </div>
+        <div class="field" style="display:flex; align-items:flex-end; padding-bottom:8px;">
+          <label class="flow-toggle" style="margin:0;">
+            <input type="checkbox" name="include_context" checked />
+            <span>附带 Fusion 实时上下文</span>
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label>向模型发送指令 / 问题 *</label>
+        <textarea name="prompt" required placeholder="例如：请结合当前任务板和架构记忆，给出登录模块的接口设计建议..."></textarea>
+      </div>
+      <div class="modal-foot" style="margin-top:8px; padding-top:10px;">
+        <span class="muted small" id="apiRunStatus"></span>
+        <div class="modal-actions">
+          <button type="button" class="ghost" data-action="close-dialog" data-dialog="apiRunModal">关闭</button>
+          <button type="submit" id="apiRunSubmitBtn" class="primary">发送执行</button>
+        </div>
+      </div>
+    </form>
+    <div id="apiRunResultBox" class="api-run-result" hidden>
+      <details id="apiRunReasoningWrap" hidden>
+        <summary>查看思考过程 (reasoning_content)</summary>
+        <pre id="apiRunReasoning"></pre>
+      </details>
+      <div class="api-reply-label">模型回复（已同步保存到消息列表）</div>
+      <div id="apiRunReply" class="api-reply-body"></div>
+    </div>
+  </dialog>
+
+  <aside id="hudShell" class="hud-shell" aria-label="Fusion Agent HUD"></aside>
+
+  <script type="module" src="/js/main.js"></script>
+  <script src="/dot.js" defer></script>
+</body>
+</html>
